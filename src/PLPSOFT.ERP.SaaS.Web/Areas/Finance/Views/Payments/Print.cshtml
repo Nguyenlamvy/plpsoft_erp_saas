@@ -1,0 +1,102 @@
+@using PLPSOFT.ERP.SaaS.Modules.Finance.Domain.Entities
+@model Payment
+@{
+    Layout = null;
+    string title = Model.PaymentTypeID == 1 ? "PHIẾU THU" : "PHIẾU CHI";
+    string partyName = Model.PaymentTypeID == 1 ? $"Khách hàng: {Model.CustomerID}" : $"Nhà cung cấp: {Model.SupplierID}";
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@title - @Model.PaymentCode</title>
+    <style>
+        body { font-family: 'Times New Roman', Times, serif; font-size: 14px; margin: 0; padding: 40px; color: #333; }
+        .header { display: flex; justify-content: space-between; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .company-info h2 { margin: 0; color: #000; text-transform: uppercase; }
+        .ticket-info { text-align: right; }
+        .title-container { text-align: center; margin-bottom: 30px; }
+        .title-container h1 { margin: 0; font-size: 28px; text-decoration: underline; }
+        .content { margin-bottom: 40px; line-height: 1.8; }
+        .content-row { margin-bottom: 10px; }
+        .content-label { font-weight: bold; width: 150px; display: inline-block; }
+        .footer { display: flex; justify-content: space-around; margin-top: 50px; text-align: center; }
+        .footer-col { width: 30%; }
+        .signature-space { height: 80px; }
+        @@media print {
+            .no-print { display: none; }
+            body { padding: 0; }
+        }
+        .no-print { background: #f0f0f0; padding: 10px; margin-bottom: 20px; border: 1px solid #ccc; text-align: right; }
+        .btn-print { background: #007bff; color: white; border: none; padding: 8px 20px; cursor: pointer; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button class="btn-print" onclick="window.print()">In phiếu ngay</button>
+    </div>
+
+    <div class="header">
+        <div class="company-info">
+            <h2>PLPSOFT ERP SAAS</h2>
+            <p>Địa chỉ: Khu công nghệ cao, TP. Hồ Chí Minh</p>
+            <p>Điện thoại: 0123.456.789</p>
+        </div>
+        <div class="ticket-info">
+            <p><strong>Số:</strong> @Model.PaymentCode</p>
+            <p><strong>Ngày:</strong> @Model.PaymentDate.ToString("dd/MM/yyyy")</p>
+        </div>
+    </div>
+
+    <div class="title-container">
+        <h1>@title</h1>
+        <p><i>Ngày @Model.PaymentDate.Day tháng @Model.PaymentDate.Month năm @Model.PaymentDate.Year</i></p>
+    </div>
+
+    <div class="content">
+        <div class="content-row">
+            <span class="content-label">Họ và tên:</span>
+            <span>@partyName</span>
+        </div>
+        <div class="content-row">
+            <span class="content-label">Lý do:</span>
+            <span>@Model.Note</span>
+        </div>
+        <div class="content-row">
+            <span class="content-label">Số tiền:</span>
+            <span style="font-size: 18px; font-weight: bold;">@Model.TotalAmount.ToString("N0") VNĐ</span>
+        </div>
+        <div class="content-row">
+            <span class="content-label">Viết bằng chữ:</span>
+            <span style="font-style: italic;">........................................................................................................................</span>
+        </div>
+        <div class="content-row">
+            <span class="content-label">Chứng từ kèm theo:</span>
+            <span>........................................................................................................................</span>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-col">
+            <strong>Giám đốc</strong>
+            <p>(Ký, họ tên, đóng dấu)</p>
+            <div class="signature-space"></div>
+        </div>
+        <div class="footer-col">
+            <strong>Kế toán trưởng</strong>
+            <p>(Ký, họ tên)</p>
+            <div class="signature-space"></div>
+        </div>
+        <div class="footer-col">
+            <strong>Người nộp/nhận</strong>
+            <p>(Ký, họ tên)</p>
+            <div class="signature-space"></div>
+        </div>
+    </div>
+
+    <script>
+        // Tự động mở hộp thoại in nếu muốn
+        // window.onload = function() { window.print(); }
+    </script>
+</body>
+</html>

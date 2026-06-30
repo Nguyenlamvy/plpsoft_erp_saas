@@ -1,0 +1,208 @@
+@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.DebtReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo Công nợ & Tuổi nợ";
+    string filterLabel = Model.PartyTypeFilter switch
+    {
+        "CUSTOMER" => "Khách hàng",
+        "SUPPLIER" => "Nhà cung cấp",
+        _ => "Tất cả"
+    };
+}
+
+<div class="container-fluid px-4 py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h2 class="fw-bold mb-0 text-primary">Phân tích Công nợ realtime</h2>
+            <p class="text-muted small mb-0">Theo dõi dòng tiền và rủi ro quá hạn theo từng đối tượng.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <form asp-action="RefreshDebts" method="post">
+                <input type="hidden" name="companyId" value="@Model.CompanyID" />
+                <button type="submit" class="finance-btn finance-btn-outline">
+                    <i class="bi bi-arrow-clockwise"></i> Đồng bộ Snapshot
+                </button>
+            </form>
+            <a href="/Finance/Payments" class="finance-btn">
+                <i class="bi bi-cash-stack"></i> Sổ quỹ
+            </a>
+            <a asp-area="Finance" asp-controller="Ledgers" asp-action="Index"
+               asp-route-companyId="@Model.CompanyID"
+               asp-route-partyTypeId="@(Model.PartyTypeFilter == "CUSTOMER" ? "1" : Model.PartyTypeFilter == "SUPPLIER" ? "2" : "")"
+               class="finance-btn" style="background:#0f766e;">
+                <i class="bi bi-journal-text"></i> Sổ chi tiết CN
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter — tự submit khi chọn -->
+    <div class="finance-card p-3 mb-4 bg-light">
+        <form method="get" class="row align-items-center g-3">
+            <input type="hidden" name="companyId" value="@Model.CompanyID" />
+            <div class="col-auto">
+                <label class="small fw-bold">Lọc theo loại đối tượng:</label>
+            </div>
+            <div class="col-md-3">
+                <select name="partyType" class="finance-input" onchange="this.form.submit()">
+                    @if (Model.PartyTypeFilter == "ALL")
+                    {
+                        <option value="ALL" selected>Tất cả Đối tượng</option>
+                    }
+                    else
+                    {
+                        <option value="ALL">Tất cả Đối tượng</option>
+                    }
+                    @if (Model.PartyTypeFilter == "CUSTOMER")
+                    {
+                        <option value="CUSTOMER" selected>Chỉ Khách hàng (Phải thu)</option>
+                    }
+                    else
+                    {
+                        <option value="CUSTOMER">Chỉ Khách hàng (Phải thu)</option>
+                    }
+                    @if (Model.PartyTypeFilter == "SUPPLIER")
+                    {
+                        <option value="SUPPLIER" selected>Chỉ Nhà cung cấp (Phải trả)</option>
+                    }
+                    else
+                    {
+                        <option value="SUPPLIER">Chỉ Nhà cung cấp (Phải trả)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <span class="badge bg-secondary">Đang xem: @filterLabel</span>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng tổng hợp -->
+    <div class="finance-card mb-4">
+        <div class="p-3 border-bottom bg-light d-flex justify-content-between">
+            <h6 class="fw-bold mb-0">1. Tổng hợp số dư công nợ</h6>
+            <span class="badge bg-primary">Realtime</span>
+        </div>
+        <div class="table-responsive">
+            <table class="finance-table">
+                <thead>
+                    <tr>
+                        <th>Đối tượng kinh doanh</th>
+                        <th class="text-end">Tổng giá trị HĐ</th>
+                        <th class="text-end">Đã thanh toán</th>
+                        <th class="text-end">Dư nợ hiện tại</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.PartyDebts.Any())
+                    {
+                        <tr><td colspan="6" class="text-center py-5 text-muted">Không có dữ liệu công nợ.</td></tr>
+                    }
+                    @foreach (var r in Model.PartyDebts)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@r.PartyName</div>
+                                <span class="badge @(r.PartyTypeName == "Khách hàng" ? "bg-info" : "bg-warning") text-dark" style="font-size:10px;">@r.PartyTypeName</span>
+                            </td>
+                            <td class="text-end">@r.TotalInvoiceAmount.ToString("N0")</td>
+                            <td class="text-end text-success">@r.TotalPaidAmount.ToString("N0")</td>
+                            <td class="text-end fw-bold @(r.TotalDebtAmount > 0 ? "text-danger" : "text-success")">
+                                @r.TotalDebtAmount.ToString("N0")
+                            </td>
+                            <td class="text-center">
+                                @if (r.TotalDebtAmount == 0)
+                                {
+                                    <span class="text-success small"><i class="bi bi-check-circle-fill"></i> Sạch nợ</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill"></i> Còn nợ</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-area="Finance" asp-controller="Ledgers" asp-action="Detail"
+                                   asp-route-companyId="@Model.CompanyID"
+                                   asp-route-partyTypeId="@r.PartyTypeID"
+                                   asp-route-partyId="@r.PartyID"
+                                   class="btn btn-sm btn-outline-primary py-0">
+                                    <i class="bi bi-journal-text"></i> Sổ chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="fw-bold table-light">
+                        <td>Tổng cộng</td>
+                        <td class="text-end">@Model.PartyDebts.Sum(x => x.TotalInvoiceAmount).ToString("N0")</td>
+                        <td class="text-end text-success">@Model.PartyDebts.Sum(x => x.TotalPaidAmount).ToString("N0")</td>
+                        <td class="text-end text-danger">@Model.PartyDebts.Sum(x => x.TotalDebtAmount).ToString("N0")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Aging Report -->
+    <div class="finance-card">
+        <div class="p-3 border-bottom bg-dark text-white d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0">2. Phân tích tuổi nợ (Aging Report)</h6>
+            <small class="text-light opacity-75">Lọc: @filterLabel</small>
+        </div>
+        <div class="table-responsive">
+            <table class="finance-table table-hover">
+                <thead class="bg-light">
+                    <tr>
+                        <th rowspan="2" class="align-middle">Đối tượng</th>
+                        <th rowspan="2" class="text-end align-middle">Tổng nợ</th>
+                        <th rowspan="2" class="text-end align-middle text-success">Trong hạn</th>
+                        <th colspan="4" class="text-center border-bottom text-danger">Quá hạn (Theo số ngày)</th>
+                    </tr>
+                    <tr class="small text-muted">
+                        <th class="text-end">1 - 30</th>
+                        <th class="text-end">31 - 60</th>
+                        <th class="text-end">61 - 90</th>
+                        <th class="text-end">> 90</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.AgingReport.Any())
+                    {
+                        <tr><td colspan="7" class="text-center py-5 text-muted">Không có dữ liệu tuổi nợ.</td></tr>
+                    }
+                    @foreach (var r in Model.AgingReport)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@r.PartyName</div>
+                                <small class="text-muted">@r.PartyTypeName</small>
+                            </td>
+                            <td class="text-end fw-bold">@r.TotalRemaining.ToString("N0")</td>
+                            <td class="text-end text-success">@r.Current.ToString("N0")</td>
+                            <td class="text-end @(r.Overdue1To30 > 0 ? "text-danger" : "")">@r.Overdue1To30.ToString("N0")</td>
+                            <td class="text-end @(r.Overdue31To60 > 0 ? "text-danger" : "")">@r.Overdue31To60.ToString("N0")</td>
+                            <td class="text-end @(r.Overdue61To90 > 0 ? "text-danger" : "")">@r.Overdue61To90.ToString("N0")</td>
+                            <td class="text-end @(r.OverdueOver90 > 0 ? "text-danger" : "")">@r.OverdueOver90.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.AgingReport.Any())
+                {
+                    <tfoot class="fw-bold table-light">
+                        <tr>
+                            <td>Tổng cộng</td>
+                            <td class="text-end text-danger">@Model.AgingReport.Sum(x => x.TotalRemaining).ToString("N0")</td>
+                            <td class="text-end text-success">@Model.AgingReport.Sum(x => x.Current).ToString("N0")</td>
+                            <td class="text-end">@Model.AgingReport.Sum(x => x.Overdue1To30).ToString("N0")</td>
+                            <td class="text-end">@Model.AgingReport.Sum(x => x.Overdue31To60).ToString("N0")</td>
+                            <td class="text-end">@Model.AgingReport.Sum(x => x.Overdue61To90).ToString("N0")</td>
+                            <td class="text-end">@Model.AgingReport.Sum(x => x.OverdueOver90).ToString("N0")</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+</div>

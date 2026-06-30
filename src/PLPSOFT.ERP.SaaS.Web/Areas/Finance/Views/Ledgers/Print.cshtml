@@ -1,0 +1,399 @@
+﻿@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.LedgerViewModel
+@{
+    Layout = null; // Không dùng layout — trang in độc lập
+    string partyLabel = Model.PartyTypeID == 1 ? "Khách hàng" : "Nhà cung cấp";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Bảng kê chi tiết công nợ - @Model.PartyDisplayName</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12px;
+            color: #000;
+            background: #fff;
+            padding: 20px;
+        }
+
+        /* Header công ty */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .company-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #c00;
+            text-transform: uppercase;
+        }
+
+        .company-sub {
+            font-size: 11px;
+            color: #333;
+            margin-top: 2px;
+            max-width: 220px;
+            line-height: 1.4;
+        }
+
+        .report-title {
+            text-align: center;
+            flex: 1;
+        }
+
+            .report-title h2 {
+                font-size: 16px;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .report-title .subtitle {
+                font-size: 12px;
+                margin-top: 4px;
+            }
+
+        /* Thông tin đối tượng */
+        .party-info {
+            margin-bottom: 12px;
+        }
+
+            .party-info .label {
+                font-size: 11px;
+                color: #555;
+            }
+
+            .party-info .name {
+                font-size: 14px;
+                font-weight: bold;
+            }
+
+        /* Bảng */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+        }
+
+        thead tr {
+            background-color: #4f9e4f;
+            color: #fff;
+        }
+
+        thead th {
+            padding: 5px 6px;
+            text-align: center;
+            font-size: 11px;
+            border: 1px solid #3a7a3a;
+        }
+
+        tbody tr td {
+            padding: 4px 6px;
+            border: 1px solid #ccc;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-bold {
+            font-weight: bold;
+        }
+
+        /* Dòng tổng */
+        .tfoot-row td {
+            background: #f0f0f0;
+            font-weight: bold;
+            border: 1px solid #999;
+            padding: 5px 6px;
+        }
+
+        /* Summary kỳ */
+        .summary-box {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        .summary-item {
+            flex: 1;
+            border: 1px solid #ddd;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+
+            .summary-item .s-label {
+                font-size: 10px;
+                color: #666;
+            }
+
+            .summary-item .s-value {
+                font-size: 13px;
+                font-weight: bold;
+            }
+
+        .s-danger {
+            color: #c00;
+        }
+
+        .s-success {
+            color: #2a7a2a;
+        }
+
+        /* Ký tên */
+        .sign-section {
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .sign-block {
+            text-align: center;
+            width: 200px;
+        }
+
+            .sign-block .sign-title {
+                font-weight: bold;
+                margin-bottom: 40px;
+            }
+
+            .sign-block .sign-note {
+                font-size: 10px;
+                color: #666;
+                font-style: italic;
+            }
+
+        /* Tổng cuối trang */
+        .grand-total-box {
+            text-align: right;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+            .grand-total-box span {
+                font-weight: bold;
+                font-size: 15px;
+                color: #c00;
+            }
+
+        @@media print {
+            body {
+                padding: 10px;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @@page {
+                margin: 1cm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Nút in (ẩn khi in) -->
+    <div class="no-print" style="margin-bottom:16px;display:flex;gap:8px;">
+        <button onclick="window.print()" style="padding:6px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">
+            🖨 In bảng kê
+        </button>
+        <button onclick="window.close()" style="padding:6px 16px;background:#6b7280;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">
+            ✕ Đóng
+        </button>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div>
+            <div class="company-name">PLPSOFT ERP SaaS</div>
+            <div class="company-sub">
+                Phần mềm quản lý doanh nghiệp<br />
+                ĐT: 0909.141.661 - 079.683.2269
+            </div>
+        </div>
+        <div class="report-title">
+            <h2>Bảng kê chi tiết công nợ<br />@partyLabel</h2>
+            <div class="subtitle">
+                @if (Model.PaymentTypeID == null)
+                {
+                    <text>Tất cả công nợ</text>
+                }
+                else if (Model.PaymentTypeID == 1)
+                {
+
+                    <text>Phiếu Thu</text>
+                }
+                else
+                {
+
+                    <text>Phiếu Chi</text>
+                }
+            </div>
+        </div>
+        <div style="width:200px;"></div>
+    </div>
+
+    <!-- Thông tin đối tượng -->
+    <div class="party-info">
+        <div class="label">TÊN @partyLabel.ToUpper():</div>
+        <div class="name">@Model.PartyDisplayName</div>
+        <div style="margin-top:4px;font-size:11px;">
+            Kỳ báo cáo: <strong>@Model.DateFrom.ToString("dd/MM/yyyy")</strong> đến <strong>@Model.DateTo.ToString("dd/MM/yyyy")</strong>
+        </div>
+    </div>
+
+    <!-- Tóm tắt kỳ -->
+    <div class="summary-box">
+        <div class="summary-item">
+            <div class="s-label">Dư đầu kỳ</div>
+            <div class="s-value @(Model.BeginningBalance > 0 ? "s-danger" : "")">@Model.BeginningBalance.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-item">
+            <div class="s-label">Tổng tăng nợ</div>
+            <div class="s-value s-danger">@Model.TotalIncrease.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-item">
+            <div class="s-label">Tổng giảm nợ</div>
+            <div class="s-value s-success">@Model.TotalDecrease.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-item" style="border-color:#1d4ed8;">
+            <div class="s-label">Dư cuối kỳ</div>
+            <div class="s-value @(Model.EndingBalance > 0 ? "s-danger" : "s-success")">@Model.EndingBalance.ToString("N0") ₫</div>
+        </div>
+    </div>
+
+    <!-- Bảng chi tiết -->
+    <table>
+        <thead>
+            <tr>
+                <th style="width:90px;">Ngày</th>
+                <th style="width:70px;">Mã ghi nợ<br />ban đầu</th>
+                <th style="width:100px;">Mã hóa đơn<br />bán hàng</th>
+                <th style="width:80px;">Mã phiếu<br />thu nợ</th>
+                <th style="width:100px;" class="text-right">Tổng công<br />nợ cũ</th>
+                <th style="width:100px;" class="text-right">Tiền nợ<br />phát sinh</th>
+                <th style="width:80px;" class="text-right">Tiền trả</th>
+                <th style="width:110px;" class="text-right">Tổng công<br />nợ mới</th>
+                <th>Diễn giải chứng từ</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                decimal runningBalance = Model.BeginningBalance;
+            }
+
+            <!-- Dòng dư đầu kỳ -->
+            <tr style="background:#fffbea;">
+                <td colspan="4" class="text-bold" style="color:#555;font-style:italic;">
+                    Dư đầu kỳ (trước @Model.DateFrom.ToString("dd/MM/yyyy"))
+                </td>
+                <td class="text-right text-bold">@Model.BeginningBalance.ToString("N0")</td>
+                <td colspan="3"></td>
+                <td></td>
+            </tr>
+
+            @foreach (var entry in Model.Entries.Items)
+            {
+                decimal prevBalance = runningBalance;
+                runningBalance = entry.BalanceAfter;
+                bool isReversal = entry.Note != null && entry.Note.StartsWith("[REVERSAL]");
+
+                <tr style="@(isReversal ? "background:#fff3cd;" : "")">
+                    <td>@entry.TransactionDate.ToString("dd/MM/yyyy")</td>
+                    <td class="text-center text-bold" style="font-size:10px;">
+                        @(entry.RefTypeID == 1 || entry.RefTypeID == 2 ? "#" + entry.RefID : "")
+                    </td>
+                    <td class="text-center" style="font-size:10px;">
+                        @(entry.RefTypeID == 1 ? entry.RefID.ToString() : "")
+                    </td>
+                    <td class="text-center" style="font-size:10px;">
+                        @(entry.RefTypeID == 3 ? "#" + entry.RefID : "")
+                        @if (entry.PaymentTypeName != null)
+                        {
+                            <span style="font-size:9px;color:@(entry.PaymentTypeName == "Thu" ? "green" : "red")">
+                                (@entry.PaymentTypeName)
+                            </span>
+                        }
+                    </td>
+                    <td class="text-right">@prevBalance.ToString("N0")</td>
+                    <td class="text-right @(entry.IncreaseAmount > 0 ? "s-danger" : "")">
+                        @(entry.IncreaseAmount > 0 ? entry.IncreaseAmount.ToString("N0") : "")
+                    </td>
+                    <td class="text-right @(entry.DecreaseAmount > 0 ? "s-success" : "")">
+                        @(entry.DecreaseAmount > 0 ? entry.DecreaseAmount.ToString("N0") : "")
+                    </td>
+                    <td class="text-right text-bold @(entry.BalanceAfter > 0 ? "s-danger" : "s-success")">
+                        @entry.BalanceAfter.ToString("N0")
+                    </td>
+                    <td style="font-size:10px;color:#444;">
+                        @(isReversal ? "⚠ " : "")@entry.RefTypeName
+                        @if (!string.IsNullOrEmpty(entry.Note) && !entry.Note.StartsWith("[REVERSAL]"))
+                        {
+                            <text> — @entry.Note</text>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="tfoot-row">
+                <td colspan="4" class="text-right">Tổng cộng nợ hiện tại:</td>
+                <td></td>
+                <td class="text-right s-danger">@Model.TotalIncrease.ToString("N0")</td>
+                <td class="text-right s-success">@Model.TotalDecrease.ToString("N0")</td>
+                <td class="text-right s-danger" colspan="2">@Model.EndingBalance.ToString("N0")</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Tổng công nợ hiện tại -->
+    <div class="grand-total-box">
+        Tổng công nợ hiện tại: <span>@Model.EndingBalance.ToString("N0") ₫</span>
+    </div>
+
+    <!-- Ngày ký -->
+    <div style="text-align:right;margin-top:6px;font-size:11px;font-style:italic;">
+        Ngày @DateTime.Today.Day Tháng @DateTime.Today.Month Năm @DateTime.Today.Year
+    </div>
+
+    <!-- Ký tên -->
+    <div class="sign-section">
+        <div class="sign-block">
+            <div class="sign-title">@partyLabel</div>
+            <div class="sign-note">(Ký, ghi rõ họ tên)</div>
+        </div>
+        <div class="sign-block">
+            <div class="sign-title">Nhân viên</div>
+            <div class="sign-note">(Ký, ghi rõ họ tên)</div>
+        </div>
+    </div>
+
+    <script>
+        // Tự động mở hộp thoại in khi load trang
+        window.addEventListener('load', function() {
+            // Delay nhỏ để render xong
+            setTimeout(function() { window.print(); }, 500);
+        });
+    </script>
+</body>
+</html>

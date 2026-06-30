@@ -1,0 +1,119 @@
+/* ── MODERN & MINIMAL FINANCE STYLE ─────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --finance-primary: #2563eb;
+    --finance-secondary: #64748b;
+    --finance-bg: #f8fafc;
+    --finance-card: #ffffff;
+    --finance-border: #e2e8f0;
+    --finance-text: #1e293b;
+    --finance-text-muted: #64748b;
+    --finance-success: #16a34a;
+    --finance-danger: #dc2626;
+}
+
+body {
+    background-color: var(--finance-bg);
+    color: var(--finance-text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────────────────── */
+.finance-card {
+    background: var(--finance-card);
+    border: 1px solid var(--finance-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.finance-btn {
+    background-color: var(--finance-primary);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: background 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.finance-btn:hover {
+    background-color: #1d4ed8;
+    color: white;
+}
+
+.finance-btn-outline {
+    background-color: white;
+    color: var(--finance-text);
+    border: 1px solid var(--finance-border);
+}
+
+.finance-btn-outline:hover {
+    background-color: #f1f5f9;
+}
+
+/* ── TABLES ─────────────────────────────────────────────────────── */
+.finance-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.finance-table th {
+    background-color: #f1f5f9;
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--finance-text-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--finance-border);
+}
+
+.finance-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--finance-border);
+}
+
+.finance-table tr:hover {
+    background-color: #f8fafc;
+}
+
+/* ── FORMS ──────────────────────────────────────────────────────── */
+.finance-input {
+    border: 1px solid var(--finance-border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.finance-input:focus {
+    border-color: var(--finance-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* ── BADGES ─────────────────────────────────────────────────────── */
+.finance-badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge-success { background: #dcfce7; color: #166534; }
+.badge-danger { background: #fee2e2; color: #991b1b; }
+.badge-info { background: #dbeafe; color: #1e40af; }
+
+/* ── UTILS ──────────────────────────────────────────────────────── */
+.text-amount {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-weight: 600;
+}

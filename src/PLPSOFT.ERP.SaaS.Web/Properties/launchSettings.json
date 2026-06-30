@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "PLPSOFT.ERP.SaaS.Modules.Finance.Web": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:49914;http://localhost:49915"
+    }
+  }
+}

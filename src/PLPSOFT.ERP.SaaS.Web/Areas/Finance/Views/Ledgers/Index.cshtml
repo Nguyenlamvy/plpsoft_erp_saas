@@ -1,0 +1,156 @@
+@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.LedgerSelectViewModel
+@{
+    ViewData["Title"] = "Sổ chi tiết Công nợ";
+    string tabKH = Model.PartyTypeID == 1 ? "active" : "";
+    string tabNCC = Model.PartyTypeID == 2 ? "active" : "";
+    string tabAll = Model.PartyTypeID == null ? "active" : "";
+    string tabLabel = Model.PartyTypeID == 1 ? "Khách hàng" : Model.PartyTypeID == 2 ? "Nhà cung cấp" : "Tất cả";
+}
+
+<div class="finance-container">
+
+    <div class="finance-header d-flex justify-content-between align-items-center mb-4 border-bottom pb-3 flex-wrap gap-3">
+        <div>
+            <h1 class="finance-title">Sổ chi tiết <span>Công nợ</span></h1>
+            <p style="color:#888;font-size:14px;margin-top:4px;">
+                Bảng kê chi tiết nhật ký bán nợ – thu nợ theo từng đối tượng
+            </p>
+        </div>
+        <a asp-area="Finance" asp-controller="InvoiceDebts" asp-action="Index"
+           class="finance-btn finance-btn-outline">
+            <i class="bi bi-bar-chart"></i> Báo cáo Công nợ
+        </a>
+    </div>
+
+    <!-- Tab lọc loại đối tượng — giữ CỐ ĐỊNH khi thao tác -->
+    <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;">
+        <span style="font-size:13px;color:#888;margin-right:4px;">Phân loại:</span>
+        <a asp-action="Index" asp-route-companyId="@Model.CompanyID" asp-route-partyTypeId=""
+           class="finance-tab @tabAll">
+            Tất cả
+        </a>
+        <a asp-action="Index" asp-route-companyId="@Model.CompanyID" asp-route-partyTypeId="1"
+           class="finance-tab @tabKH" style="@(Model.PartyTypeID == 1 ? "border-color:#0ea5e9;color:#0ea5e9;" : "")">
+            <i class="bi bi-person"></i> Khách hàng (Phải thu)
+        </a>
+        <a asp-action="Index" asp-route-companyId="@Model.CompanyID" asp-route-partyTypeId="2"
+           class="finance-tab @tabNCC" style="@(Model.PartyTypeID == 2 ? "border-color:#f59e0b;color:#f59e0b;" : "")">
+            <i class="bi bi-building"></i> Nhà cung cấp (Phải trả)
+        </a>
+        <span class="finance-badge badge-info" style="margin-left:8px;">Đang xem: @tabLabel</span>
+    </div>
+
+    <!-- Tìm kiếm trong tab đang chọn -->
+    <div class="finance-filter" style="margin-bottom:16px;">
+        <form method="get" style="display:flex;gap:10px;align-items:flex-end;">
+            <input type="hidden" name="companyId" value="@Model.CompanyID" />
+            @if (Model.PartyTypeID.HasValue)
+            {
+                <input type="hidden" name="partyTypeId" value="@Model.PartyTypeID" />
+            }
+            <div>
+                <label style="font-size:12px;display:block;margin-bottom:4px;">Tìm tên đối tượng</label>
+                <input type="text" name="search" class="finance-input" style="width:280px;"
+                       placeholder="Nhập tên khách hàng hoặc nhà cung cấp..."
+                       value="@Model.Search" />
+            </div>
+            <button type="submit" class="finance-btn">
+                <i class="bi bi-search"></i> Tìm
+            </button>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách -->
+    <div class="finance-card p-0">
+        <div style="padding:12px 20px;border-bottom:1px solid #2a2a2a;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:600;">
+                Danh sách @tabLabel
+                <span style="color:#888;font-weight:400;">(@Model.TotalCount đối tượng)</span>
+            </span>
+            <small style="color:#888;font-style:italic;">
+                Nhấn <strong>Xem sổ</strong> để xem chi tiết — <strong>In HĐ</strong> để in bảng kê hóa đơn
+            </small>
+        </div>
+        <table class="finance-table">
+            <thead>
+                <tr>
+                    <th style="width:60px">Loại</th>
+                    <th>Tên đối tượng</th>
+                    <th class="text-right">Tổng hóa đơn</th>
+                    <th class="text-right">Đã thanh toán</th>
+                    <th class="text-right">Dư nợ hiện tại</th>
+                    <th class="text-center" style="width:220px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Parties.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center" style="padding:40px;color:#888;">
+                            <i class="bi bi-inbox" style="font-size:32px;display:block;margin-bottom:8px;"></i>
+                            Chưa có dữ liệu công nợ @(Model.PartyTypeID == 1 ? "khách hàng" : Model.PartyTypeID == 2 ? "nhà cung cấp" : "")
+                        </td>
+                    </tr>
+                }
+                @foreach (var p in Model.Parties)
+                {
+                    <tr>
+                        <td>
+                            <span class="finance-badge @(p.PartyTypeID == 1 ? "badge-info" : "badge-success")">
+                                @(p.PartyTypeID == 1 ? "KH" : "NCC")
+                            </span>
+                        </td>
+                        <td style="font-weight:600;">@p.PartyName</td>
+                        <td class="cell-amount">@p.TotalInvoiceAmount.ToString("N0") ₫</td>
+                        <td class="cell-amount paid">@p.TotalPaidAmount.ToString("N0") ₫</td>
+                        <td class="cell-amount @(p.TotalDebtAmount > 0 ? "danger" : "paid")">
+                            @p.TotalDebtAmount.ToString("N0") ₫
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="Detail"
+                               asp-route-companyId="@Model.CompanyID"
+                               asp-route-partyTypeId="@p.PartyTypeID"
+                               asp-route-partyId="@p.PartyID"
+                               class="finance-btn" style="padding:3px 10px;font-size:12px;margin-right:4px;">
+                                <i class="bi bi-journal-text"></i> Xem sổ
+                            </a>
+                            <a asp-action="PrintInvoices"
+                               asp-route-companyId="@Model.CompanyID"
+                               asp-route-partyTypeId="@p.PartyTypeID"
+                               asp-route-partyId="@p.PartyID"
+                               target="_blank"
+                               class="finance-btn finance-btn-outline" style="padding:3px 10px;font-size:12px;border-color:#dc2626;color:#dc2626;">
+                                <i class="bi bi-printer"></i> In HĐ
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<style>
+    .finance-tab {
+        padding: 6px 14px;
+        border: 1px solid #444;
+        border-radius: 6px;
+        font-size: 13px;
+        color: #aaa;
+        text-decoration: none;
+        transition: all .15s;
+    }
+
+        .finance-tab:hover {
+            border-color: #888;
+            color: #fff;
+        }
+
+        .finance-tab.active {
+            background: #1e3a5f;
+            border-color: #3b82f6;
+            color: #fff;
+            font-weight: 600;
+        }
+</style>

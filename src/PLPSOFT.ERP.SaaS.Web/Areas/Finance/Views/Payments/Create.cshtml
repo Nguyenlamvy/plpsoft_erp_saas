@@ -1,0 +1,215 @@
+@model CreatePaymentRequest
+@{
+    ViewData["Title"] = "Lập phiếu mới";
+}
+
+<div class="container py-3">
+    <div class="mb-4 border-bottom pb-2">
+        <h2 class="fw-bold">Lập phiếu Thu / Chi mới</h2>
+        <p class="text-muted small">Nhập thông tin giao dịch tài chính và cấn trừ nợ hóa đơn.</p>
+    </div>
+
+    <form asp-action="Create" method="post" id="paymentForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="CompanyID" value="1" />
+        <input type="hidden" name="BranchID" value="1" />
+        <input type="hidden" name="CreatedByUserID" value="1" />
+
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="finance-card p-3">
+                    <h6 class="fw-bold mb-3">Thông tin phiếu</h6>
+
+                    <div class="mb-2">
+                        <label class="small fw-bold">Mã phiếu <span class="text-muted fw-normal">(để trống để tự sinh)</span></label>
+                        <input asp-for="PaymentCode" class="finance-input bg-light text-muted"
+                               id="paymentCodeDisplay"
+                               placeholder="Tự động: PT202506001"
+                               readonly
+                               style="cursor: not-allowed;" />
+                        <div class="form-text text-muted small">Mã phiếu sẽ được hệ thống tự sinh khi lưu.</div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="small fw-bold">Ngày hạch toán</label>
+                            <input asp-for="PaymentDate" type="date" class="finance-input" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="small fw-bold">Loại phiếu</label>
+                            <select asp-for="PaymentTypeID" class="finance-input" id="paymentType">
+                                <option value="1">Thu (Khách hàng)</option>
+                                <option value="2">Chi (Nhà cung cấp)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="small fw-bold">Phương thức</label>
+                        <select asp-for="PaymentMethodID" class="finance-input">
+                            <option value="1">Tiền mặt</option>
+                            <option value="2">Chuyển khoản</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="small fw-bold">ID Đối tượng</label>
+                        <input type="number" id="partyIdInput" class="finance-input" placeholder="Nhập mã KH/NCC..." min="1" step="1" />
+                        <input type="hidden" asp-for="CustomerID" id="hiddenCustomerId" />
+                        <input type="hidden" asp-for="SupplierID" id="hiddenSupplierId" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="small fw-bold">Số tiền tổng</label>
+                        <input asp-for="TotalAmount" type="number" class="finance-input fw-bold text-primary" id="totalAmount" value="0" min="0" step="1000" />
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="small fw-bold">Ghi chú</label>
+                        <textarea asp-for="Note" class="finance-input" rows="2"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div class="finance-card p-3">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h6 class="fw-bold">Hóa đơn cấn trừ</h6>
+                        <span class="small fw-bold text-primary" id="allocationStats">Đã chọn: 0 đ</span>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 400px;">
+                        <table class="finance-table" id="invoiceTable">
+                            <thead>
+                                <tr>
+                                    <th>Hóa đơn</th>
+                                    <th>Hạn nợ</th>
+                                    <th class="text-end">Dư nợ</th>
+                                    <th style="width: 120px;" class="text-center">Số tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceList" class="small">
+                                <tr><td colspan="4" class="text-center py-4 text-muted">Vui lòng nhập ID đối tượng</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="finance-btn finance-btn-outline">Quay lại</a>
+            <button type="submit" class="finance-btn px-4" onclick="return validateForm()">Xác nhận Giao dịch</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Cập nhật placeholder mã phiếu theo loại
+            function updateCodePlaceholder() {
+                const typeId = $('#paymentType').val();
+                const prefix = typeId == 1 ? 'PT' : 'PC';
+                const now = new Date();
+                const ym = now.getFullYear().toString() + String(now.getMonth()+1).padStart(2,'0');
+                $('#paymentCodeDisplay').attr('placeholder', `Tự động: ${prefix}${ym}001`);
+            }
+            updateCodePlaceholder();
+            $('#paymentType').on('change', updateCodePlaceholder);
+
+            $('#partyIdInput').on('change', function() {
+                const partyId = $(this).val();
+                const typeId = $('#paymentType').val();
+
+                if (typeId == 1) {
+                    $('#hiddenCustomerId').val(partyId);
+                    $('#hiddenSupplierId').val('');
+                } else {
+                    $('#hiddenSupplierId').val(partyId);
+                    $('#hiddenCustomerId').val('');
+                }
+
+                if (partyId) {
+                    loadInvoices(typeId, partyId);
+                }
+            });
+
+            $(document).on('input', '#totalAmount', function() {
+                let remaining = parseFloat($(this).val()) || 0;
+                $('#allocationStats').text(`Đã chọn: ${remaining.toLocaleString()} đ`);
+
+                $('.apply-amount').each(function() {
+                    let max = parseFloat($(this).closest('tr').find('.remaining-val').val());
+                    if (remaining > 0) {
+                        let apply = Math.min(remaining, max);
+                        $(this).val(apply);
+                        remaining -= apply;
+                    } else {
+                        $(this).val(0);
+                    }
+                });
+            });
+
+            $(document).on('input', '.apply-amount', function() {
+                let total = 0;
+                $('.apply-amount').each(function() {
+                    total += parseFloat($(this).val()) || 0;
+                });
+                $('#totalAmount').val(total);
+                $('#allocationStats').text(`Đã chọn: ${total.toLocaleString()} đ`);
+            });
+
+            function loadInvoices(partyTypeId, partyId) {
+                $('#invoiceList').html('<tr><td colspan="4" class="text-center py-4">Đang tải...</td></tr>');
+                $.get(`/Finance/InvoiceDebts/GetUnpaidInvoices?partyTypeId=${partyTypeId}&partyId=${partyId}`, function(data) {
+                    let html = '';
+                    if (data.length === 0) {
+                        html = '<tr><td colspan="4" class="text-center py-4">Không có nợ</td></tr>';
+                    } else {
+                        data.forEach((inv, index) => {
+                            html += `
+                                <tr>
+                                    <td>#${inv.refID}</td>
+                                    <td>${new Date(inv.dueDate).toLocaleDateString('vi-VN')}</td>
+                                    <td class="text-end fw-bold">
+                                        ${inv.remainingAmount.toLocaleString()} đ
+                                        <input type="hidden" class="remaining-val" value="${inv.remainingAmount}" />
+                                    </td>
+                                    <td>
+                                        <input type="hidden" name="InvoiceApplies[${index}].RefTypeID" value="${inv.refTypeID}" />
+                                        <input type="hidden" name="InvoiceApplies[${index}].RefID" value="${inv.refID}" />
+                                        <input type="number" name="InvoiceApplies[${index}].AppliedAmount"
+                                               class="finance-input form-control-sm text-end apply-amount"
+                                               placeholder="0" value="0" />
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    $('#invoiceList').html(html);
+                });
+            }
+        });
+
+        function validateForm() {
+            const partyId = parseInt($('#partyIdInput').val()) || 0;
+            const amount  = parseFloat($('#totalAmount').val()) || 0;
+
+            if (partyId <= 0) {
+                alert('ID đối tượng phải là số nguyên dương (lớn hơn 0).');
+                $('#partyIdInput').focus();
+                return false;
+            }
+            if (amount < 0) {
+                alert('Số tiền không được âm.');
+                $('#totalAmount').focus();
+                return false;
+            }
+            if (amount === 0) {
+                return confirm('Số tiền đang là 0. Bạn có chắc muốn tiếp tục?');
+            }
+            return true;
+        }
+    </script>
+}

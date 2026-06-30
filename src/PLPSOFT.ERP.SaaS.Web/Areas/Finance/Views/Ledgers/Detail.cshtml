@@ -1,0 +1,593 @@
+@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.LedgerViewModel
+@{
+    ViewData["Title"] = $"Sổ chi tiết CN - {Model.PartyDisplayName}";
+    string partyLabel = Model.PartyTypeID == 1 ? "Khách hàng" : "Nhà cung cấp";
+}
+
+<style>
+    .detail-wrap {
+        max-width: 100%;
+        padding: 20px;
+        font-family: Arial, sans-serif;
+        color: #111;
+    }
+
+    /* Header */
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+        .detail-header h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111;
+            margin: 0 0 4px;
+        }
+
+        .detail-header .sub {
+            font-size: 12px;
+            color: #666;
+        }
+
+    .btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 6px 14px;
+        border-radius: 4px;
+        font-size: 13px;
+        cursor: pointer;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #374151;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .btn:hover {
+            background: #f3f4f6;
+        }
+
+    .btn-primary {
+        background: #1d4ed8;
+        color: #fff;
+        border-color: #1d4ed8;
+    }
+
+        .btn-primary:hover {
+            background: #1e40af;
+        }
+
+    .btn-danger {
+        background: #dc2626;
+        color: #fff;
+        border-color: #dc2626;
+    }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+    /* Filter */
+    .filter-bar {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+
+        .filter-bar label {
+            font-size: 12px;
+            color: #555;
+            display: block;
+            margin-bottom: 3px;
+            font-weight: 600;
+        }
+
+        .filter-bar input, .filter-bar select {
+            padding: 5px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #fff;
+        }
+
+    .btn-filter {
+        padding: 6px 16px;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+    /* Summary */
+    .summary-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .summary-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 10px 14px;
+    }
+
+        .summary-card .lbl {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 3px;
+        }
+
+        .summary-card .val {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        .summary-card.highlight {
+            border-color: #2563eb;
+        }
+
+            .summary-card.highlight .val {
+                color: #dc2626;
+            }
+
+    /* Table */
+    .table-wrap {
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .table-head-bar {
+        padding: 10px 14px;
+        background: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+    }
+
+    table.detail-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+        table.detail-table thead th {
+            background: #f3f4f6;
+            color: #374151;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            padding: 8px 6px;
+            border-bottom: 2px solid #d1d5db;
+            text-align: center;
+            border-right: 1px solid #e5e7eb;
+        }
+
+        table.detail-table tbody td {
+            padding: 7px 6px;
+            border-bottom: 1px solid #f0f0f0;
+            border-right: 1px solid #f0f0f0;
+            vertical-align: middle;
+            color: #111;
+        }
+
+        table.detail-table tbody tr:hover {
+            background: #f8faff;
+        }
+
+    .tr {
+        text-align: right;
+    }
+
+    .tc {
+        text-align: center;
+    }
+
+    /* Dòng đặc biệt */
+    .row-begin td {
+        background: #fefce8;
+        color: #666;
+        font-style: italic;
+    }
+
+    .row-total td {
+        background: #f1f5f9;
+        font-weight: 700;
+        border-top: 2px solid #94a3b8;
+    }
+
+    /* Số tiền */
+    .amt {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+    }
+
+    .amt-red {
+        color: #dc2626;
+        font-weight: 600;
+    }
+
+    .amt-green {
+        color: #16a34a;
+        font-weight: 600;
+    }
+
+    .amt-gray {
+        color: #9ca3af;
+    }
+
+    .amt-bold {
+        font-weight: 700;
+        color: #111;
+    }
+
+    .amt-danger {
+        font-weight: 700;
+        color: #dc2626;
+    }
+
+    /* Badge */
+    .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 10px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .badge-inv {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-pay {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-rev {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .txt-ref {
+        font-size: 11px;
+        color: #6366f1;
+        font-weight: 600;
+    }
+
+    .txt-kh {
+        font-size: 10px;
+        color: #16a34a;
+    }
+
+    .txt-note {
+        font-size: 11px;
+        color: #555;
+    }
+
+    /* Phân trang */
+    .pagination-bar {
+        padding: 10px 14px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #666;
+    }
+
+    .page-links a, .page-links span {
+        padding: 3px 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 3px;
+        margin: 0 1px;
+        color: #374151;
+        text-decoration: none;
+        font-size: 12px;
+    }
+
+    .page-links .active {
+        background: #2563eb;
+        color: #fff;
+        border-color: #2563eb;
+    }
+
+    .page-links a:hover {
+        background: #f3f4f6;
+    }
+
+    /* Grand total */
+    .grand-total {
+        text-align: right;
+        margin-top: 10px;
+        font-size: 14px;
+        color: #374151;
+    }
+
+        .grand-total strong {
+            font-size: 18px;
+            color: @(Model.EndingBalance > 0 ? "#dc2626" : "#16a34a");
+        }
+</style>
+
+<div class="detail-wrap">
+
+    <!-- Header -->
+    <div class="detail-header">
+        <div>
+            <div class="sub" style="text-transform:uppercase;letter-spacing:.5px;font-size:11px;">
+                Bảng kê chi tiết công nợ @partyLabel
+            </div>
+            <h2>
+                <span style="background:@(Model.PartyTypeID == 1 ? "#dbeafe" : "#d1fae5");color:@(Model.PartyTypeID == 1 ? "#1e40af" : "#065f46");padding:2px 8px;border-radius:4px;font-size:12px;margin-right:8px;">
+                    @(Model.PartyTypeID == 1 ? "KH" : "NCC")
+                </span>
+                @Model.PartyDisplayName
+            </h2>
+        </div>
+        <div class="btn-group">
+            <a href="javascript:void(0)"
+               onclick="window.open('@Url.Action("PrintLedger", "Ledgers", new { area = "Finance", companyId = Model.CompanyID, partyTypeId = Model.PartyTypeID, partyId = Model.PartyID, dateFrom = Model.DateFrom.ToString("yyyy-MM-dd"), dateTo = Model.DateTo.ToString("yyyy-MM-dd") })')"
+               class="btn">🖨 In bảng kê CN</a>
+            <a href="javascript:void(0)"
+               onclick="window.open('@Url.Action("PrintInvoices", "Ledgers", new { area = "Finance", companyId = Model.CompanyID, partyTypeId = Model.PartyTypeID, partyId = Model.PartyID })')"
+               class="btn btn-danger">📄 In bảng kê hóa đơn</a>
+            <a asp-action="Index" asp-route-companyId="@Model.CompanyID" asp-route-partyTypeId="@Model.PartyTypeID" class="btn">← Quay lại</a>
+        </div>
+    </div>
+
+    <!-- Bộ lọc -->
+    <div class="filter-bar">
+        <form method="get" style="display:contents;">
+            <input type="hidden" name="companyId" value="@Model.CompanyID" />
+            <input type="hidden" name="partyTypeId" value="@Model.PartyTypeID" />
+            <input type="hidden" name="partyId" value="@Model.PartyID" />
+            <div>
+                <label>Từ ngày</label>
+                <input type="date" name="dateFrom" value="@Model.DateFrom.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label>Đến ngày</label>
+                <input type="date" name="dateTo" value="@Model.DateTo.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label>Loại phiếu</label>
+                <select name="paymentTypeId">
+                    <option value="">-- Tất cả --</option>
+                    @if (Model.PaymentTypeID == 1)
+                    {
+                        <option value="1" selected>Phiếu Thu</option>
+                        <option value="2">Phiếu Chi</option>
+                    }
+                    else if (Model.PaymentTypeID == 2)
+                    {
+                        <option value="1">Phiếu Thu</option>
+                        <option value="2" selected>Phiếu Chi</option>
+                    }
+                    else
+                    {
+                        <option value="1">Phiếu Thu</option>
+                        <option value="2">Phiếu Chi</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Dòng/trang</label>
+                <select name="pageSize">
+                    @if (Model.PageSize == 20)
+                    {
+                        <option value="20" selected>20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    }
+                    else if (Model.PageSize == 50)
+                    {
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    }
+                    else
+                    {
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100" selected>100</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-filter">🔽 Lọc dữ liệu</button>
+        </form>
+    </div>
+
+    <!-- Tóm tắt 4 ô -->
+    <div class="summary-row">
+        <div class="summary-card">
+            <div class="lbl">Dư đầu kỳ</div>
+            <div class="val">@Model.BeginningBalance.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-card">
+            <div class="lbl">↑ Tiền nợ phát sinh</div>
+            <div class="val" style="color:#dc2626;">@Model.TotalIncrease.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-card">
+            <div class="lbl">↓ Tiền trả</div>
+            <div class="val" style="color:#16a34a;">@Model.TotalDecrease.ToString("N0") ₫</div>
+        </div>
+        <div class="summary-card highlight">
+            <div class="lbl">Tổng công nợ hiện tại</div>
+            <div class="val">@Model.EndingBalance.ToString("N0") ₫</div>
+        </div>
+    </div>
+
+    <!-- Bảng bút toán -->
+    <div class="table-wrap">
+        <div class="table-head-bar">
+            <span>Bút toán phát sinh <span style="color:#888;font-weight:400;">(@Model.Entries.TotalCount dòng — trang @Model.PageNumber/@Model.TotalPages)</span></span>
+            <span style="font-size:11px;color:#888;font-weight:400;">🔒 Dữ liệu chỉ đọc</span>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="detail-table">
+                <thead>
+                    <tr>
+                        <th style="width:100px;">Ngày</th>
+                        <th style="width:80px;">Mã ghi nợ<br />ban đầu</th>
+                        <th style="width:110px;">Mã hóa đơn<br />bán hàng</th>
+                        <th style="width:90px;">Mã phiếu<br />trả tiền</th>
+                        <th class="tr" style="width:120px;">Tổng công<br />nợ cũ</th>
+                        <th class="tr" style="width:120px;">Tiền nợ<br />phát sinh</th>
+                        <th class="tr" style="width:110px;">Tiền trả</th>
+                        <th class="tr" style="width:125px;">Tổng công<br />nợ mới</th>
+                        <th>Diễn giải chứng từ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dư đầu kỳ -->
+                    <tr class="row-begin">
+                        <td colspan="4" style="padding-left:10px;font-size:11px;">Dư đầu kỳ (trước @Model.DateFrom.ToString("dd/MM/yyyy"))</td>
+                        <td class="tr amt">@Model.BeginningBalance.ToString("N0")</td>
+                        <td colspan="2"></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+
+                    @if (!Model.Entries.Items.Any())
+                    {
+                        <tr><td colspan="9" class="tc" style="padding:30px;color:#888;">Không có giao dịch trong kỳ</td></tr>
+                    }
+
+                    @{
+                        decimal run = Model.BeginningBalance;
+                    }
+                    @foreach (var e in Model.Entries.Items)
+                    {
+                        decimal old = run;
+                        run = e.BalanceAfter;
+                        bool rev = e.Note != null && e.Note.StartsWith("[REVERSAL]");
+
+                        <tr style="@(rev ? "background:#fffbeb;" : "")">
+                            <td>
+                                <div style="font-size:12px;color:#111;">@e.TransactionDate.ToString("dd/MM/yyyy")</div>
+                                <div style="font-size:10px;color:#999;">@e.TransactionDate.ToString("HH:mm")</div>
+                            </td>
+                            <td class="tc" style="font-size:11px;color:#666;">
+                                @(e.RefTypeID == 4 || e.RefTypeID == 5 ? $"#{e.RefID}" : "")
+                            </td>
+                            <td class="tc txt-ref">
+                                @(e.RefTypeID == 5 ? e.RefID.ToString() : "")
+                            </td>
+                            <td class="tc">
+                                @if (e.RefTypeID == 3)
+                                {
+                                    <span class="txt-ref">#@e.RefID</span>
+                                    @if (e.PaymentTypeName != null)
+                                    {
+                                        <br />
+                            
+                                        <span class="txt-kh" style="color:@(e.PaymentTypeName == "Thu" ? "#16a34a" : "#dc2626");">(@e.PaymentTypeName)</span>
+                                    }
+                                }
+                            </td>
+                            <td class="tr amt amt-gray">@old.ToString("N0")</td>
+                            <td class="tr amt @(e.IncreaseAmount > 0 ? "amt-red" : "")">
+                                @(e.IncreaseAmount > 0 ? e.IncreaseAmount.ToString("N0") : "")
+                            </td>
+                            <td class="tr amt @(e.DecreaseAmount > 0 ? "amt-green" : "")">
+                                @(e.DecreaseAmount > 0 ? e.DecreaseAmount.ToString("N0") : "")
+                            </td>
+                            <td class="tr amt @(e.BalanceAfter > 0 ? "amt-danger" : e.BalanceAfter == 0 ? "amt-green" : "")">
+                                @e.BalanceAfter.ToString("N0")
+                            </td>
+                            <td>
+                                <span class="badge @(e.RefTypeID == 5 || e.RefTypeID == 4 ? "badge-inv" : "badge-pay") @(rev ? "badge-rev" : "")">
+                                    @e.RefTypeName
+                                </span>
+                                @if (rev)
+                                {
+                                    <span class="badge badge-rev" style="margin-left:3px;">⚠ ĐẢO</span>
+                                }
+                                @if (!string.IsNullOrEmpty(e.Note) && !e.Note.StartsWith("[REVERSAL]"))
+                                {
+                                    <span class="txt-note" style="margin-left:5px;">@e.Note</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+
+                    @if (Model.Entries.Items.Any())
+                    {
+                        <tr class="row-total">
+                            <td colspan="4" class="tr" style="font-size:11px;color:#666;font-weight:600;">Tổng phát sinh trong kỳ</td>
+                            <td></td>
+                            <td class="tr amt amt-red">@Model.TotalIncrease.ToString("N0")</td>
+                            <td class="tr amt amt-green">@Model.TotalDecrease.ToString("N0")</td>
+                            <td class="tr amt amt-danger" colspan="2">@Model.EndingBalance.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Phân trang -->
+        @if (Model.TotalPages > 1)
+        {
+            string baseUrl = $"?companyId={Model.CompanyID}&partyTypeId={Model.PartyTypeID}&partyId={Model.PartyID}&dateFrom={Model.DateFrom:yyyy-MM-dd}&dateTo={Model.DateTo:yyyy-MM-dd}&paymentTypeId={Model.PaymentTypeID}&sortBy={Model.SortBy}&pageSize={Model.PageSize}&pageNumber=";
+            <div class="pagination-bar">
+                <span>Hiển thị @((Model.PageNumber - 1) * Model.PageSize + 1)–@(Math.Min(Model.PageNumber * Model.PageSize, Model.Entries.TotalCount)) / @Model.Entries.TotalCount</span>
+                <div class="page-links">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a href="@(baseUrl + (Model.PageNumber - 1))">&laquo;</a>
+                    }
+                    @for (int i = Math.Max(1, Model.PageNumber - 2); i <= Math.Min(Model.TotalPages, Model.PageNumber + 2); i++)
+                    {
+                        if (i == Model.PageNumber)
+                        {
+                            <span class="active">@i</span>
+                        }
+                        else
+                        {
+
+                            <a href="@(baseUrl + i)">@i</a>
+                        }
+                    }
+                    @if (Model.HasNextPage)
+                    {
+                        <a href="@(baseUrl + (Model.PageNumber + 1))">&raquo;</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Tổng công nợ -->
+    <div class="grand-total">
+        Tổng công nợ hiện tại: <strong>@Model.EndingBalance.ToString("N0") ₫</strong>
+    </div>
+
+</div>

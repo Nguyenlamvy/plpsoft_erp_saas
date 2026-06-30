@@ -1,0 +1,342 @@
+@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.PaymentsIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý Sổ quỹ";
+}
+
+<style>
+    .finance-tab-btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 600;
+        color: #64748b !important;
+        background-color: #ffffff !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        transition: all 0.2s ease-in-out;
+    }
+    .finance-tab-btn:hover {
+        background-color: #f1f5f9 !important;
+        background: #f1f5f9 !important;
+        color: #1e293b !important;
+        transform: translateY(-1px);
+    }
+    .finance-tab-btn.active {
+        color: #ffffff !important;
+    }
+    #thu-tab.active {
+        background-color: #2563eb !important;
+        background: #2563eb !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+    }
+    #chi-tab.active {
+        background-color: #dc2626 !important;
+        background: #dc2626 !important;
+        border-color: #dc2626 !important;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25) !important;
+    }
+    .stat-card {
+        border-radius: 12px;
+        padding: 20px;
+        background: white;
+        border: 1px solid var(--finance-border);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-card::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        opacity: 0.03;
+        transform: translate(20px, 20px);
+    }
+    .stat-card-thu::after {
+        background: var(--finance-primary);
+    }
+    .stat-card-chi::after {
+        background: var(--finance-danger);
+    }
+</style>
+
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h2 class="fw-bold mb-0">Quản lý Sổ quỹ</h2>
+            <p class="text-muted small mb-0">Theo dõi dòng tiền thu và chi độc lập của hệ thống</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/Finance/InvoiceDebts" class="finance-btn finance-btn-outline">
+                <i class="bi bi-bar-chart"></i> Công nợ
+            </a>
+            <a asp-action="Create" class="finance-btn">
+                <i class="bi bi-plus-lg"></i> Lập phiếu mới
+            </a>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="paymentTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveTab == "thu" ? "active" : "") finance-tab-btn" id="thu-tab" data-bs-toggle="pill" data-bs-target="#thu-pane" type="button" role="tab" aria-controls="thu-pane" aria-selected="@(Model.ActiveTab == "thu" ? "true" : "false")">
+                <i class="bi bi-arrow-down-left-circle me-1"></i> SỔ THU (PHIẾU THU)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveTab == "chi" ? "active" : "") finance-tab-btn" id="chi-tab" data-bs-toggle="pill" data-bs-target="#chi-pane" type="button" role="tab" aria-controls="chi-pane" aria-selected="@(Model.ActiveTab == "chi" ? "true" : "false")">
+                <i class="bi bi-arrow-up-right-circle me-1"></i> SỔ CHI (PHIẾU CHI)
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="paymentTabsContent">
+        
+        <!-- ================== TAB 1: PHIẾU THU ================== -->
+        <div class="tab-pane fade @(Model.ActiveTab == "thu" ? "show active" : "")" id="thu-pane" role="tabpanel" aria-labelledby="thu-tab">
+            
+            <div class="row g-3 mb-4">
+                <!-- Summary Card -->
+                <div class="col-md-4">
+                    <div class="stat-card stat-card-thu border-start border-primary border-4">
+                        <div class="text-muted small fw-semibold">TỔNG THU (HOÀN THÀNH)</div>
+                        <div class="fs-3 fw-bold text-primary mt-1 text-amount">
+                            @Model.Receipts.Where(x => x.PaymentStatusID == 1).Sum(x => x.TotalAmount).ToString("N0") đ
+                        </div>
+                        <div class="text-muted small mt-2">Dựa trên @Model.Receipts.Count(x => x.PaymentStatusID == 1) giao dịch</div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <!-- Filter Receipts -->
+                    <div class="finance-card p-3 bg-light h-100 d-flex align-items-center">
+                        <form asp-action="Index" method="get" class="row g-2 w-100">
+                            <input type="hidden" name="activeTab" value="thu" />
+                            
+                            <!-- Giữ lại filter chi -->
+                            <input type="hidden" name="chiFromDate" value="@Model.ChiFromDate?.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" name="chiToDate" value="@Model.ChiToDate?.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" name="chiSearch" value="@Model.ChiSearch" />
+
+                            <div class="col-md-3">
+                                <label class="small text-muted mb-1 fw-semibold">Từ ngày</label>
+                                <input type="date" name="thuFromDate" value="@Model.ThuFromDate?.ToString("yyyy-MM-dd")" class="finance-input bg-white" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted mb-1 fw-semibold">Đến ngày</label>
+                                <input type="date" name="thuToDate" value="@Model.ThuToDate?.ToString("yyyy-MM-dd")" class="finance-input bg-white" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-semibold">Tìm kiếm</label>
+                                <input type="text" name="thuSearch" value="@Model.ThuSearch" class="finance-input bg-white" placeholder="Mã phiếu, ID đối tượng..." />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="finance-btn w-100 justify-content-center shadow-sm">Lọc</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Receipts -->
+            <div class="finance-card">
+                <table class="finance-table">
+                    <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Ngày lập</th>
+                            <th>Loại phiếu</th>
+                            <th>Khách hàng</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Receipts.Any())
+                        {
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Không có dữ liệu phiếu thu</td></tr>
+                        }
+                        @foreach (var item in Model.Receipts)
+                        {
+                            <tr class="@(item.PaymentStatusID == 2 ? "opacity-75 text-decoration-line-through bg-light" : "")">
+                                <td class="fw-bold text-primary">@item.PaymentCode</td>
+                                <td>@item.PaymentDate.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <span class="finance-badge badge-info">Phiếu Thu</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border px-2 py-1">
+                                        <i class="bi bi-person-fill text-primary"></i> KH-@item.CustomerID
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-success text-amount">
+                                    +@item.TotalAmount.ToString("N0") đ
+                                </td>
+                                <td>
+                                    <span class="finance-badge @(item.PaymentStatusID == 1 ? "badge-success" : "badge-danger")">
+                                        @(item.PaymentStatusID == 1 ? "Hoàn thành" : "Đã hủy")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <a asp-action="Print" asp-route-id="@item.PaymentID" target="_blank" class="btn btn-sm btn-outline-secondary" title="In">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        @if (item.PaymentStatusID == 1)
+                                        {
+                                            <form asp-action="Cancel" asp-route-id="@item.PaymentID" method="post" class="d-inline" onsubmit="return confirm('Hủy phiếu thu này?')">
+                                                <!-- Truyền trạng thái tab để sau khi hủy vẫn active tab này -->
+                                                <input type="hidden" name="activeTab" value="thu" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hủy">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- ================== TAB 2: PHIẾU CHI ================== -->
+        <div class="tab-pane fade @(Model.ActiveTab == "chi" ? "show active" : "")" id="chi-pane" role="tabpanel" aria-labelledby="chi-tab">
+            
+            <div class="row g-3 mb-4">
+                <!-- Summary Card -->
+                <div class="col-md-4">
+                    <div class="stat-card stat-card-chi border-start border-danger border-4">
+                        <div class="text-muted small fw-semibold">TỔNG CHI (HOÀN THÀNH)</div>
+                        <div class="fs-3 fw-bold text-danger mt-1 text-amount">
+                            @Model.Disbursements.Where(x => x.PaymentStatusID == 1).Sum(x => x.TotalAmount).ToString("N0") đ
+                        </div>
+                        <div class="text-muted small mt-2">Dựa trên @Model.Disbursements.Count(x => x.PaymentStatusID == 1) giao dịch</div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <!-- Filter Disbursements -->
+                    <div class="finance-card p-3 bg-light h-100 d-flex align-items-center">
+                        <form asp-action="Index" method="get" class="row g-2 w-100">
+                            <input type="hidden" name="activeTab" value="chi" />
+                            
+                            <!-- Giữ lại filter thu -->
+                            <input type="hidden" name="thuFromDate" value="@Model.ThuFromDate?.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" name="thuToDate" value="@Model.ThuToDate?.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" name="thuSearch" value="@Model.ThuSearch" />
+
+                            <div class="col-md-3">
+                                <label class="small text-muted mb-1 fw-semibold">Từ ngày</label>
+                                <input type="date" name="chiFromDate" value="@Model.ChiFromDate?.ToString("yyyy-MM-dd")" class="finance-input bg-white" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted mb-1 fw-semibold">Đến ngày</label>
+                                <input type="date" name="chiToDate" value="@Model.ChiToDate?.ToString("yyyy-MM-dd")" class="finance-input bg-white" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-semibold">Tìm kiếm</label>
+                                <input type="text" name="chiSearch" value="@Model.ChiSearch" class="finance-input bg-white" placeholder="Mã phiếu, ID đối tượng..." />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="finance-btn w-100 justify-content-center shadow-sm" style="background-color: var(--finance-danger) !important;">Lọc</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Disbursements -->
+            <div class="finance-card">
+                <table class="finance-table">
+                    <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Ngày lập</th>
+                            <th>Loại phiếu</th>
+                            <th>Nhà cung cấp</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Disbursements.Any())
+                        {
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Không có dữ liệu phiếu chi</td></tr>
+                        }
+                        @foreach (var item in Model.Disbursements)
+                        {
+                            <tr class="@(item.PaymentStatusID == 2 ? "opacity-75 text-decoration-line-through bg-light" : "")">
+                                <td class="fw-bold text-danger">@item.PaymentCode</td>
+                                <td>@item.PaymentDate.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <span class="finance-badge badge-danger" style="background: #fee2e2; color: #991b1b;">Phiếu Chi</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border px-2 py-1">
+                                        <i class="bi bi-truck text-danger"></i> NCC-@item.SupplierID
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-danger text-amount">
+                                    -@item.TotalAmount.ToString("N0") đ
+                                </td>
+                                <td>
+                                    <span class="finance-badge @(item.PaymentStatusID == 1 ? "badge-success" : "badge-danger")">
+                                        @(item.PaymentStatusID == 1 ? "Hoàn thành" : "Đã hủy")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <a asp-action="Print" asp-route-id="@item.PaymentID" target="_blank" class="btn btn-sm btn-outline-secondary" title="In">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        @if (item.PaymentStatusID == 1)
+                                        {
+                                            <form asp-action="Cancel" asp-route-id="@item.PaymentID" method="post" class="d-inline" onsubmit="return confirm('Hủy phiếu chi này?')">
+                                                <input type="hidden" name="activeTab" value="chi" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hủy">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Lắng nghe sự kiện đổi tab để cập nhật thuộc tính active trong các form lọc
+        const thuTab = document.getElementById('thu-tab');
+        const chiTab = document.getElementById('chi-tab');
+
+        if (thuTab && chiTab) {
+            thuTab.addEventListener('shown.bs.tab', function () {
+                document.querySelectorAll('input[name="activeTab"]').forEach(input => {
+                    input.value = "thu";
+                });
+            });
+
+            chiTab.addEventListener('shown.bs.tab', function () {
+                document.querySelectorAll('input[name="activeTab"]').forEach(input => {
+                    input.value = "chi";
+                });
+            });
+        }
+    });
+</script>

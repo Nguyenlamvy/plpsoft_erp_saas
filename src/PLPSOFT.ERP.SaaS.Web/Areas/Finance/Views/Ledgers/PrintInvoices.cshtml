@@ -1,0 +1,326 @@
+﻿@model PLPSOFT.ERP.SaaS.Web.Areas.Finance.ViewModels.DebtInvoicePrintViewModel
+@{
+    Layout = null;
+    string partyLabel = Model.PartyTypeID == 1 ? "KHÁCH HÀNG" : "NHÀ CUNG CẤP";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Bảng kê chi tiết hóa đơn công nợ - @Model.PartyDisplayName</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Times New Roman',serif;
+            font-size: 12px;
+            color: #000;
+            background: #fff;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .co-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #c00;
+            text-transform: uppercase;
+            line-height: 1.3;
+        }
+
+        .co-sub {
+            font-size: 10px;
+            color: #444;
+            margin-top: 3px;
+            max-width: 230px;
+            line-height: 1.5;
+        }
+
+        .rpt-title {
+            text-align: center;
+            flex: 1;
+            padding: 0 10px;
+        }
+
+            .rpt-title h2 {
+                font-size: 15px;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .rpt-title .sub {
+                font-size: 11px;
+                margin-top: 4px;
+            }
+
+        .party {
+            margin-bottom: 10px;
+        }
+
+            .party .lbl {
+                font-size: 10px;
+                color: #666;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+            }
+
+            .party .nm {
+                font-size: 15px;
+                font-weight: bold;
+            }
+
+            .party .info {
+                font-size: 11px;
+                margin-top: 2px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            background: #4f9e4f;
+            color: #fff;
+            padding: 5px 5px;
+            font-size: 11px;
+            border: 1px solid #3a7a3a;
+            text-align: center;
+        }
+
+        tbody td {
+            padding: 3px 5px;
+            border: 1px solid #ccc;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .row-day td {
+            background: #fef3c7 !important;
+            font-weight: bold;
+            font-size: 11px;
+            color: #92400e;
+            border: 1px solid #d97706;
+            padding: 4px 5px;
+        }
+
+        .row-sub td {
+            background: #f0fdf4 !important;
+            font-weight: bold;
+            border-top: 2px solid #16a34a;
+            font-size: 11px;
+        }
+
+        .row-grand td {
+            background: #fee2e2 !important;
+            font-weight: bold;
+            font-size: 12px;
+            border: 2px solid #dc2626;
+        }
+
+        .tr {
+            text-align: right;
+        }
+
+        .tc {
+            text-align: center;
+        }
+
+        .red {
+            color: #dc2626;
+        }
+
+        .green {
+            color: #16a34a;
+        }
+
+        .signs {
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .sign {
+            text-align: center;
+            width: 200px;
+        }
+
+            .sign .st {
+                font-weight: bold;
+                margin-bottom: 40px;
+                font-size: 12px;
+            }
+
+            .sign .sn {
+                font-size: 10px;
+                color: #666;
+                font-style: italic;
+            }
+
+        .noprint {
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        @@media print {
+            .noprint {
+                display: none !important;
+            }
+
+            @@page {
+                margin: 1cm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="noprint">
+        <button onclick="window.print()" style="padding:6px 18px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">🖨 In bảng kê</button>
+        <button onclick="window.close()" style="padding:6px 18px;background:#6b7280;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">✕ Đóng</button>
+    </div>
+
+    <div class="header">
+        <div>
+            <div class="co-name">PLPSOFT ERP SaaS</div>
+            <div class="co-sub">Phần mềm quản lý doanh nghiệp<br />ĐT: 0909.141.661 · 079.683.2269</div>
+        </div>
+        <div class="rpt-title">
+            <h2>Bảng kê chi tiết hóa đơn<br />công nợ @partyLabel</h2>
+            <div class="sub">
+                @if (Model.DebtStatusFilter == "ALL")
+                {
+                    <text>Tất cả hóa đơn công nợ</text>
+                }
+                else if (Model.DebtStatusFilter == "OPEN")
+                {
+
+                    <text>Hóa đơn chưa thanh toán</text>
+                }
+                else
+                {
+
+                    <text>Hóa đơn thanh toán một phần</text>
+                }
+            </div>
+        </div>
+        <div style="width:180px;text-align:right;font-size:10px;color:#666;">
+            Kỳ: @Model.DateFrom.ToString("dd/MM/yyyy") – @Model.DateTo.ToString("dd/MM/yyyy")
+        </div>
+    </div>
+
+    <div class="party">
+        <div class="lbl">Tên @partyLabel.ToLower():</div>
+        <div class="nm">@Model.PartyDisplayName</div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width:60px">Ngày</th>
+                <th style="width:115px">Mã hóa đơn</th>
+                <th style="width:85px">Hạn TT</th>
+                <th style="width:55px">T.Thái</th>
+                <th class="tr" style="width:110px">Tổng HĐ</th>
+                <th class="tr" style="width:100px">Đã trả</th>
+                <th class="tr" style="width:110px">Còn lại</th>
+                <th>Loại</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Invoices.Any())
+            {
+                <tr><td colspan="8" style="text-align:center;padding:20px;color:#666;">Không có hóa đơn công nợ trong kỳ</td></tr>
+            }
+
+            @{
+                var grouped = Model.Invoices.OrderBy(x => x.CreatedAt).GroupBy(x => x.CreatedAt.Date);
+            }
+
+            @foreach (var grp in grouped)
+            {
+                <tr class="row-day">
+                    <td colspan="8">@grp.Key.ToString("d/M/yy")</td>
+                </tr>
+
+                @foreach (var inv in grp)
+                {
+                    string st = inv.DebtStatus switch
+                    {
+                        "OPEN" => "Chưa trả",
+                        "PARTIAL" => "Trả một phần",
+                        "PAID" => "Đã trả",
+                        _ => "—"
+                    };
+                    string refN = inv.RefTypeID == 1 ? "HĐ Bán hàng" : "HĐ Mua hàng";
+
+                    <tr>
+                        <td class="tc"></td>
+                        <td class="tc" style="font-weight:bold;color:#1d4ed8;font-size:11px;">@inv.RefID</td>
+                        <td class="tc red" style="font-size:10px;">
+                            @(inv.DueDate.HasValue? inv.DueDate.Value.ToString("dd/MM/yy") : "—")
+                            @if (inv.OverdueDays > 0)
+                            {
+                                <text><br /><span style="font-size:9px;">Quá @inv.OverdueDays ng</span></text>
+                            }
+                        </td>
+                        <td class="tc" style="font-size:10px;font-weight:bold;color:@(inv.DebtStatus == "PAID" ? "#16a34a" : inv.DebtStatus == "PARTIAL" ? "#d97706" : "#dc2626");">@st</td>
+                        <td class="tr">@inv.InvoiceAmount.ToString("N0")</td>
+                        <td class="tr green">@(inv.PaidAmount > 0 ? inv.PaidAmount.ToString("N0") : "")</td>
+                        <td class="tr red" style="font-weight:@(inv.RemainingAmount > 0 ? "bold" : "normal")">
+                            @(inv.RemainingAmount > 0 ? inv.RemainingAmount.ToString("N0") : "0")
+                        </td>
+                        <td style="font-size:10px;color:#555;">@refN</td>
+                    </tr>
+                }
+
+                <tr class="row-sub">
+                    <td colspan="4" class="tr" style="color:#166534;">Tổng hóa đơn:</td>
+                    <td class="tr">@grp.Sum(x => x.InvoiceAmount).ToString("N0")</td>
+                    <td class="tr green">@(grp.Sum(x => x.PaidAmount) > 0 ? grp.Sum(x => x.PaidAmount).ToString("N0") : "0")</td>
+                    <td class="tr red">@grp.Sum(x => x.RemainingAmount).ToString("N0")</td>
+                    <td></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Tổng cuối -->
+    <table style="margin-top:2px;">
+        <tbody>
+            <tr class="row-grand">
+                <td style="width:270px;text-align:right;">Tổng công nợ hiện tại:</td>
+                <td class="tr" style="width:110px;">@Model.TotalInvoiceAmount.ToString("N0")</td>
+                <td class="tr" style="width:100px;">@Model.TotalPaidAmount.ToString("N0")</td>
+                <td class="tr red" style="width:110px;font-size:14px;">@Model.TotalRemaining.ToString("N0")</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="text-align:right;margin-top:6px;font-size:11px;font-style:italic;">
+        Ngày @DateTime.Today.Day Tháng @DateTime.Today.Month Năm @DateTime.Today.Year
+    </div>
+    <div class="signs">
+        <div class="sign"><div class="st">@(Model.PartyTypeID == 1 ? "Khách hàng" : "Nhà cung cấp")</div><div class="sn">(Ký, ghi rõ họ tên)</div></div>
+        <div class="sign"><div class="st">Nhân viên</div><div class="sn">(Ký, ghi rõ họ tên)</div></div>
+    </div>
+
+    <script>window.addEventListener('load',function(){setTimeout(function(){window.print();},400);});</script>
+</body>
+</html>
